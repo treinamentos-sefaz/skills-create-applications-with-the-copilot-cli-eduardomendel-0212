@@ -7,6 +7,9 @@
  *   - subtract (-)  subtração (subtraction)
  *   - multiply (*)  multiplicação (multiplication)
  *   - divide   (/)  divisão (division)
+ *   - modulo   (%)  resto da divisão (modulo)            [issue #3]
+ *   - power    (^)  potenciação (exponentiation)         [issue #3]
+ *   - sqrt          raiz quadrada (square root, unária)  [issue #3]
  *
  * Uso:
  *   node src/calculator.js <operação> <a> <b>
@@ -38,7 +41,31 @@ function divide(a, b) {
   return a / b;
 }
 
-const operations = { add, subtract, multiply, divide };
+/** Módulo: resto da divisão de a por b (lança erro se b for zero) */
+function modulo(a, b) {
+  if (b === 0) {
+    throw new Error('Módulo por zero não é permitido.');
+  }
+  return a % b;
+}
+
+/** Potenciação: base elevada a exponent */
+function power(base, exponent) {
+  return Math.pow(base, exponent);
+}
+
+/** Raiz quadrada de n (lança erro para números negativos) */
+function squareRoot(n) {
+  if (n < 0) {
+    throw new Error('Não é possível calcular a raiz quadrada de número negativo.');
+  }
+  return Math.sqrt(n);
+}
+
+const operations = { add, subtract, multiply, divide, modulo, power, sqrt: squareRoot };
+
+// Operações que recebem apenas um operando
+const unary = new Set(['sqrt']);
 
 // Símbolos e apelidos aceitos para cada operação
 const aliases = {
@@ -49,6 +76,10 @@ const aliases = {
   '×': 'multiply',
   '/': 'divide',
   '÷': 'divide',
+  '%': 'modulo',
+  '^': 'power',
+  '**': 'power',
+  squareRoot: 'sqrt',
 };
 
 /**
@@ -62,9 +93,17 @@ function calculate(op, a, b) {
   const name = aliases[op] || op;
   const fn = operations[name];
   if (!fn) {
-    throw new Error(`Operação inválida: "${op}". Use add, subtract, multiply ou divide.`);
+    throw new Error(
+      `Operação inválida: "${op}". Use add, subtract, multiply, divide, modulo, power ou sqrt.`
+    );
   }
   const x = Number(a);
+  if (unary.has(name)) {
+    if (!Number.isFinite(x)) {
+      throw new Error('Os operandos devem ser números válidos.');
+    }
+    return fn(x);
+  }
   const y = Number(b);
   if (!Number.isFinite(x) || !Number.isFinite(y)) {
     throw new Error('Os operandos devem ser números válidos.');
@@ -75,7 +114,8 @@ function calculate(op, a, b) {
 function usage() {
   return [
     'Uso: node src/calculator.js <operação> <a> <b>',
-    'Operações: add (+), subtract (-), multiply (*), divide (/)',
+    '       node src/calculator.js sqrt <n>',
+    'Operações: add (+), subtract (-), multiply (*), divide (/), modulo (%), power (^), sqrt',
     'Exemplo: node src/calculator.js add 2 3',
   ].join('\n');
 }
@@ -86,7 +126,8 @@ function main(argv) {
   if (args.length === 3 && aliases[args[1]]) {
     args = [args[1], args[0], args[2]];
   }
-  if (args.length !== 3) {
+  const isUnary = args.length === 2 && unary.has(aliases[args[0]] || args[0]);
+  if (args.length !== 3 && !isUnary) {
     console.error(usage());
     process.exit(1);
   }
@@ -102,4 +143,4 @@ if (require.main === module) {
   main(process.argv.slice(2));
 }
 
-module.exports = { add, subtract, multiply, divide, calculate };
+module.exports = { add, subtract, multiply, divide, modulo, power, squareRoot, calculate };
